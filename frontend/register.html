@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArenaOS — Register</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="page-spinner"><div class="page-spinner__ring"></div></div>
+  <main></main>
+  <script type="module">
+    import { mountChrome, toast } from "./js/ui.js";
+    import { register } from "./js/api.js";
+    import { setCurrentUser } from "./js/auth.js";
+
+    await mountChrome("");
+    const main = document.querySelector("main");
+    main.innerHTML = `
+      <section class="page" style="display:grid;place-items:center;min-height:100vh;padding-top:0">
+        <div class="auth-card">
+          <h1 class="page__title">Create account</h1>
+          <p class="page__sub">Join ArenaOS.</p>
+          <form id="reg-form" novalidate>
+            <div class="field">
+              <label class="field__label" for="username">Username</label>
+              <input class="input" id="username" required minlength="3" />
+              <p class="field__error">Username must be at least 3 characters.</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="email">Email</label>
+              <input class="input" id="email" type="email" required />
+              <p class="field__error">Enter a valid email.</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="password">Password</label>
+              <input class="input" id="password" type="password" required minlength="8" />
+              <p class="field__error">Password must be at least 8 characters.</p>
+            </div>
+            <div class="field">
+              <label class="field__label" for="confirm">Confirm password</label>
+              <input class="input" id="confirm" type="password" required />
+              <p class="field__error">Passwords must match.</p>
+            </div>
+            <p id="form-error" class="form-error"></p>
+            <button type="submit" class="btn btn--primary btn--block" id="submit-btn">Create account</button>
+          </form>
+          <p style="font-size:13px;margin-top:8px">Already have an account? <a href="login.html">Log in</a></p>
+        </div>
+      </section>`;
+
+    const form = document.querySelector("#reg-form");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.querySelector("#username");
+      const email = document.querySelector("#email");
+      const password = document.querySelector("#password");
+      const confirm = document.querySelector("#confirm");
+      let ok = true;
+      const setErr = (el, bad) => { const f = el.closest(".field"); if (bad) { f.classList.add("has-error"); ok = false; } else f.classList.remove("has-error"); };
+      setErr(username, username.value.trim().length < 3);
+      setErr(email, !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value));
+      setErr(password, password.value.length < 8);
+      setErr(confirm, confirm.value !== password.value);
+      if (!ok) return;
+      const btn = document.querySelector("#submit-btn");
+      btn.classList.add("is-loading");
+      btn.textContent = "Creating...";
+      document.querySelector("#form-error").textContent = "";
+      try {
+        const user = await register({ username: username.value.trim(), email: email.value.trim(), password: password.value });
+        setCurrentUser(user);
+        toast("Account created successfully!", "success");
+        setTimeout(() => (window.location.href = "index.html"), 400);
+      } catch (err) {
+        document.querySelector("#form-error").textContent = err.message || "Registration failed";
+        toast(err.message || "Registration failed", "error");
+      } finally {
+        btn.classList.remove("is-loading");
+        btn.textContent = "Create account";
+      }
+    });
+  </script>
+  <style>
+    .auth-card { width: min(420px, 92vw); padding: var(--sp-8); background: rgb(var(--surface-1-rgb)); border: 1px solid rgb(var(--border-subtle-rgb)); border-radius: var(--radius-card); }
+    .form-error { color: rgb(var(--danger-rgb)); font-size: var(--fs-small); min-height: 18px; margin: 0 0 var(--sp-3); }
+  </style>
+</body>
+</html>

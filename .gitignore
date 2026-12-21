@@ -1,0 +1,72 @@
+# See https://help.github.com/en/articles/ignoring-files for more about .gitignore
+
+# Dependencies
+*.jar
+*.war
+*.ear
+
+# Spring Boot / Maven
+target/
+*.iml
+/.m2/
+/*.md5
+/*.sha1
+
+# Gradle
+.gradle
+/build/
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# VS Code
+.vscode/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Frontend build artifacts
+frontend/dist/
+frontend/build/
+
+# Logs
+*.log
+
+# Specific runtime logs
+backend/err.log
+backend/err_mv.log
+backend/err_new.log
+backend/out.log
+backend/out_mv.log
+backend/out_new.log
+
+# Environment variables
+*.env
+
+# Database
+*.db
+*.sqlite
+
+# JNI / Native
+*.so
+*.dll
+
+# Generated sources
+generated-sources/
+generated-test-sources/
+
+# Spring Boot executables
+*.exe
+
+# Cache
+*.cache
+
+# Mock test files - save to D: drive instead
+!**/.gitkeep
+
+# Keep gitkeep files
+!.gitkeep

@@ -1,0 +1,108 @@
+/* ============================================================
+   ArenaOS — Design Tokens
+   Colors stored as space-separated RGB channels.
+   Usage: rgb(var(--accent-rgb) / 0.35)
+   ============================================================ */
+
+:root {
+  /* ---- Dark theme (default) ---- */
+  --bg-base-rgb: 10 10 15;
+  --surface-1-rgb: 18 18 26;
+  --surface-2-rgb: 26 26 38;
+  --surface-3-rgb: 36 36 58;
+  --border-subtle-rgb: 42 42 61;
+  --border-strong-rgb: 61 61 92;
+  --text-primary-rgb: 241 241 246;
+  --text-muted-rgb: 154 154 176;
+  --text-dim-rgb: 107 107 133;
+
+  /* ---- Semantic (same in both themes) ---- */
+  --accent-rgb: 124 58 237;
+  --accent-hover-rgb: 109 40 217;
+  --success-rgb: 34 197 94;
+  --warning-rgb: 245 158 11;
+  --danger-rgb: 239 68 68;
+
+  /* Derived color values (convenience) */
+  --bg-base: rgb(var(--bg-base-rgb));
+  --surface-1: rgb(var(--surface-1-rgb));
+  --surface-2: rgb(var(--surface-2-rgb));
+  --surface-3: rgb(var(--surface-3-rgb));
+  --border-subtle: rgb(var(--border-subtle-rgb));
+  --border-strong: rgb(var(--border-strong-rgb));
+  --text-primary: rgb(var(--text-primary-rgb));
+  --text-muted: rgb(var(--text-muted-rgb));
+  --accent: rgb(var(--accent-rgb));
+
+  /* ---- Typography ---- */
+  --font-display: "Rajdhani", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+
+  --fs-h1: 40px;
+  --fs-h2: 28px;
+  --fs-h3: 20px;
+  --fs-body: 16px;
+  --fs-small: 14px;
+  --fs-micro: 12px;
+
+  /* ---- Spacing (4px base) ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* ---- Radius ---- */
+  --radius-input: 10px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+
+  /* ---- Component sizes ---- */
+  --navbar-h: 64px;
+  --drawer-w: 280px;
+  --sidebar-w: 320px;
+  --btn-min-h: 44px;
+  --input-h: 44px;
+  --avatar-nav: 32px;
+  --avatar-profile: 80px;
+  --toast-max-w: 360px;
+
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-micro: 150ms;
+  --t-panel: 250ms;
+  --t-reveal: 400ms;
+
+  /* ---- Shadows / glow ---- */
+  --glow-accent: 0 0 0 1px rgb(var(--accent-rgb) / 0.35),
+    0 8px 32px rgb(var(--accent-rgb) / 0.22);
+  --shadow-card: 0 4px 20px rgb(0 0 0 / 0.35);
+}
+
+/* ---- Light theme ---- */
+[data-theme="light"] {
+  --bg-base-rgb: 247 247 251;
+  --surface-1-rgb: 255 255 255;
+  --surface-2-rgb: 244 244 249;
+  --surface-3-rgb: 233 233 242;
+  --border-subtle-rgb: 220 220 232;
+  --border-strong-rgb: 199 199 216;
+  --text-primary-rgb: 18 18 26;
+  --text-muted-rgb: 90 90 110;
+  --text-dim-rgb: 130 130 150;
+
+  --shadow-card: 0 4px 20px rgb(0 0 0 / 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-micro: 0ms;
+    --t-panel: 0ms;
+    --t-reveal: 0ms;
+  }
+}

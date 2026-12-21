@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArenaOS — Profile</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="page-spinner"><div class="page-spinner__ring"></div></div>
+  <main></main>
+  <script type="module">
+    import { mountChrome, toast } from "./js/ui.js";
+    import { ensureAuthReady, getCurrentUser } from "./js/auth.js";
+    import { icon } from "./js/icons.js";
+    import { escapeHTML, fmtDate } from "./js/ui.js";
+
+    await mountChrome("");
+    await ensureAuthReady();
+
+    const params = new URLSearchParams(window.location.search);
+    const targetUserId = params.get("id");
+    const isOwnProfile = !targetUserId;
+    const currentUser = getCurrentUser();
+
+    if (isOwnProfile && !currentUser) {
+      location.href = "login.html?return=profile.html";
+    }
+
+    const main = document.querySelector("main");
+
+    async function loadProfile() {
+      try {
+        let userData = null;
+        let isSelf = false;
+
+        if (isOwnProfile) {
+          userData = currentUser;
+          isSelf = true;
+        } else {
+          // Fetch public profile by user ID
+          const res = await fetch(`http://localhost:8080/api/users/${targetUserId}`);
+          if (!res.ok) throw new Error("Player not found");
+          userData = await res.json();
+        }
+
+        const name = userData.displayName || userData.display_name || userData.username || "Player";
+        const pid = userData.playerId || userData.player_id || "AOS-000000";
+        let joined = "Joined Recently";
+        const rawDate = userData.createdAt || userData.created_at;
+        if (rawDate) {
+          const d = new Date(rawDate);
+          if (!isNaN(d.getTime())) joined = "Joined " + d.toLocaleDateString();
+        }
+
+        // Load stats from backend if available (for own profile we have them in localStorage, for others we'd need an API call)
+        // For now, show basic info
+
+        main.innerHTML = `
+          <section class="page">
+            <div class="container">
+              <div class="page__head">
+                <h1 class="page__title">${isSelf ? "My Profile" : escapeHTML(name) + "'s Profile"}</h1>
+              </div>
+              <div class="profile-card">
+                <div class="avatar avatar--lg">${escapeHTML(name.slice(0,2).toUpperCase())}</div>
+                <div>
+                  <h2 style="margin:0">${escapeHTML(name)}</h2>
+                  <p class="is-dim" style="margin:2px 0">${escapeHTML(pid)}</p>
+                  <p class="is-dim" style="font-size:12px">${joined}</p>
+                </div>
+                ${isSelf ? `<button class="btn btn--ghost" data-open-sidebar data-sidebar-tab="settings">${icon("edit")} Edit</button>` : ""}
+              </div>
+              <div class="section" style="margin-top:var(--sp-8)">
+                <h3 class="section__title">Stats</h3>
+                <div class="stat-grid" style="margin-top:var(--sp-4)">
+                  <div class="chip">${userData.tournamentsPlayed || 0} Tournaments</div>
+                  <div class="chip">${userData.tournamentsWon || 0} Wins</div>
+                  <div class="chip">${userData.matchesPlayed || 0} Matches</div>
+                  <div class="chip">${userData.totalPoints || 0} Points</div>
+                </div>
+              </div>
+              <div class="section">
+                <h3 class="section__title">Current Rank</h3>
+                <p class="is-dim">${escapeHTML(userData.currentRankTier || "BRONZE")}</p>
+              </div>
+              <div class="section">
+                <h3 class="section__title">Favorite games</h3>
+                <p class="is-dim">None yet.</p>
+              </div>
+              <div class="section">
+                <h3 class="section__title">Achievements</h3>
+                <p class="is-dim">No achievements yet.</p>
+              </div>
+            </div>
+          </section>`;
+      } catch (err) {
+        main.innerHTML = `
+          <section class="page">
+            <div class="container">
+              <div class="empty">
+                ${icon("alert")}
+                <p class="empty__title">Profile not found</p>
+                <p class="empty__text">${escapeHTML(err.message)}</p>
+                <a href="community.html" class="btn btn--primary mt-4">Back to Community</a>
+              </div>
+            </div>
+          </section>`;
+      }
+    }
+
+    await loadProfile();
+  </script>
+  <style>
+    .profile-card { display: flex; align-items: center; gap: var(--sp-5); flex-wrap: wrap; padding: var(--sp-6); background: rgb(var(--surface-1-rgb)); border: 1px solid rgb(var(--border-subtle-rgb)); border-radius: var(--radius-card); }
+  </style>
+  <div class="modal-overlay" id="languageModal">
+    <div class="modal-content">
+      <div class="modal__head">
+        <h2 class="modal__title">Select Language</h2>
+        <button class="icon-btn" data-lang-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <ul class="lang-list">
+        <li><button class="lang-item is-active" data-lang="English"><span class="lang-flag">🇺🇸</span><span class="lang-name">English</span><span class="lang-check">✓</span></button></li>
+        <li><button class="lang-item" data-lang="Spanish"><span class="lang-flag">🇪🇸</span><span class="lang-name">Spanish</span></button></li>
+        <li><button class="lang-item" data-lang="French"><span class="lang-flag">🇫🇷</span><span class="lang-name">French</span></button></li>
+        <li><button class="lang-item" data-lang="German"><span class="lang-flag">🇩🇪</span><span class="lang-name">German</span></button></li>
+        <li><button class="lang-item" data-lang="Hindi"><span class="lang-flag">🇮🇳</span><span class="lang-name">Hindi</span></button></li>
+        <li><button class="lang-item" data-lang="Japanese"><span class="lang-flag">🇯🇵</span><span class="lang-name">Japanese</span></button></li>
+      </ul>
+    </div>
+  </div></body>
+</html>

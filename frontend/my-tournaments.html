@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArenaOS — My Tournaments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="page-spinner"><div class="page-spinner__ring"></div></div>
+  <main></main>
+  <script type="module">
+    import { mountChrome, toast } from "./js/ui.js";
+    import { getMyTournaments } from "./js/api.js";
+    import { ensureAuthReady, getCurrentUser } from "./js/auth.js";
+    import { icon } from "./js/icons.js";
+    import { escapeHTML, fmtDate, statusLabel, statusClass } from "./js/ui.js";
+
+    await mountChrome("my");
+    const user = getCurrentUser();
+    const token = localStorage.getItem("arenaos:token");
+    if (!user || !token) { location.href = "login.html?return=my-tournaments.html"; }
+    const main = document.querySelector("main");
+    main.innerHTML = `<section class="page"><div class="page__head"><h1 class="page__title">My Tournaments</h1></div><div id="list"></div></section>`;
+    try {
+      const list = await getMyTournaments();
+      const holder = document.querySelector("#list");
+      if (!list.length) {
+        holder.innerHTML = `<div class="empty">${icon("trophy")}<p class="empty__title">You haven't registered for any tournaments yet</p><p class="empty__text">Browse tournaments to get started.</p><a href="tournaments.html" class="btn btn--primary">Browse tournaments</a></div>`;
+      } else {
+        holder.innerHTML = list.map((t) => `
+          <div class="my-row">
+            <img src="${t.cover_image}" alt="" />
+            <div class="my-row__body">
+              <div style="font-weight:600">${escapeHTML(t.title)}</div>
+              <div class="is-dim" style="font-size:12px">${statusLabel(t.status)} · Registered ${fmtDate(t.registered_at)}</div>
+            </div>
+            <a href="tournament.html?id=${t.id}" class="btn btn--ghost btn--sm">View</a>
+          </div>`).join("");
+      }
+    } catch (e) { toast(e.message, "error"); }
+  </script>
+  <style>
+    .my-row { display: flex; align-items: center; gap: 12px; padding: 12px; background: rgb(var(--surface-1-rgb)); border: 1px solid rgb(var(--border-subtle-rgb)); border-radius: var(--radius-card); margin-bottom: 12px; }
+    .my-row img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
+    .my-row__body { flex: 1; }
+  </style>
+  <div class="modal-overlay" id="languageModal">
+    <div class="modal-content">
+      <div class="modal__head">
+        <h2 class="modal__title">Select Language</h2>
+        <button class="icon-btn" data-lang-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <ul class="lang-list">
+        <li><button class="lang-item is-active" data-lang="English"><span class="lang-flag">????</span><span class="lang-name">English</span><span class="lang-check">?</span></button></li>
+        <li><button class="lang-item" data-lang="Spanish"><span class="lang-flag">????</span><span class="lang-name">Spanish</span></button></li>
+        <li><button class="lang-item" data-lang="French"><span class="lang-flag">????</span><span class="lang-name">French</span></button></li>
+        <li><button class="lang-item" data-lang="German"><span class="lang-flag">????</span><span class="lang-name">German</span></button></li>
+        <li><button class="lang-item" data-lang="Hindi"><span class="lang-flag">????</span><span class="lang-name">Hindi</span></button></li>
+        <li><button class="lang-item" data-lang="Japanese"><span class="lang-flag">????</span><span class="lang-name">Japanese</span></button></li>
+      </ul>
+    </div>
+  </div></body>
+</html>

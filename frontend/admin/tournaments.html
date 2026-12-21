@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArenaOS — Admin Tournaments</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+  <div class="page-spinner"><div class="page-spinner__ring"></div></div>
+  <main></main>
+  <script type="module" src="../js/admin.js"></script>
+  <div class="modal-overlay" id="languageModal">
+    <div class="modal-content">
+      <div class="modal__head">
+        <h2 class="modal__title">Select Language</h2>
+        <button class="icon-btn" data-lang-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <ul class="lang-list">
+        <li><button class="lang-item is-active" data-lang="English"><span class="lang-flag">????</span><span class="lang-name">English</span><span class="lang-check">?</span></button></li>
+        <li><button class="lang-item" data-lang="Spanish"><span class="lang-flag">????</span><span class="lang-name">Spanish</span></button></li>
+        <li><button class="lang-item" data-lang="French"><span class="lang-flag">????</span><span class="lang-name">French</span></button></li>
+        <li><button class="lang-item" data-lang="German"><span class="lang-flag">????</span><span class="lang-name">German</span></button></li>
+        <li><button class="lang-item" data-lang="Hindi"><span class="lang-flag">????</span><span class="lang-name">Hindi</span></button></li>
+        <li><button class="lang-item" data-lang="Japanese"><span class="lang-flag">????</span><span class="lang-name">Japanese</span></button></li>
+      </ul>
+    </div>
+  </div></body>
+</html>

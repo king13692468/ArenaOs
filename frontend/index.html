@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArenaOS — Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+  <div class="page-spinner"><div class="page-spinner__ring"></div></div>
+  <main></main>
+  <script type="module">
+    import { mountChrome } from "./js/ui.js";
+    import { getTournaments, getGames, getAnnouncements, createAnnouncement, getPlatformStats, getLeaderboard } from "./js/api.js";
+    import { icon } from "./js/icons.js";
+    import { escapeHTML, fmtPrize } from "./js/ui.js";
+    import { isAdmin, ensureAuthReady } from "./js/auth.js";
+
+    await mountChrome("home");
+    const main = document.querySelector("main");
+
+    let tournaments = [];
+    let games = [];
+    try { [tournaments, games] = await Promise.all([getTournaments({ sort: "newest" }), getGames()]); } catch (e) {}
+
+    // Load leaderboard preview data early (DOM not ready yet, store for later render)
+    let leaderboardData = [];
+    try {
+      leaderboardData = await getLeaderboard(null);
+    } catch (e) {}
+    leaderboardData = leaderboardData || [];
+
+    const featured = tournaments.slice(0, 4);
+    const popularGames = games.filter((g) => g.is_popular).slice(0, 6);
+
+    main.innerHTML = `
+      <section class="hero-banner" style="background-image:linear-gradient(to right, rgba(10,10,15,0.95), rgba(10,10,15,0.7)), url('https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=2070')">
+        <div class="hero-banner__inner">
+          <h1 class="hero-banner__title">Welcome to <span>ArenaOS</span></h1>
+          <p class="hero-banner__sub">Compete in esports tournaments. Win glory. Track your rise.</p>
+          <div class="hero-banner__actions">
+            <a href="tournaments.html" class="btn btn--primary">Explore Tournaments</a>
+            <a href="leaderboard.html" class="btn btn--ghost">View Leaderboard</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="home-content-wrapper">
+        <div class="stats-bar">
+          <div class="stats-bar__item"><div class="stats-bar__num" id="stat-tournaments">0+</div><div class="stats-bar__label">Tournaments Hosted</div></div>
+          <div class="stats-bar__item"><div class="stats-bar__num" id="stat-players">0+</div><div class="stats-bar__label">Registered Players</div></div>
+          <div class="stats-bar__item"><div class="stats-bar__num" id="stat-prizepool">$0</div><div class="stats-bar__label">Prize Pool Awarded</div></div>
+          <div class="stats-bar__item"><div class="stats-bar__num" id="stat-games">0+</div><div class="stats-bar__label">Supported Games</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section__head">
+            <h2 class="section__title">Featured Tournaments</h2>
+            <a href="tournaments.html" class="section__link">View all →</a>
+          </div>
+          <div class="card-grid reveal">
+            ${featured.map((t) => {
+              const game = t.game || {};
+              const gradient = game.gradient || "linear-gradient(135deg, rgb(var(--surface-2-rgb)), rgb(var(--surface-3-rgb)))";
+              return `
+              <article class="tcard">
+                <div class="tcard__media" style="background:${gradient}">
+                  <div class="tcard__media-overlay">
+                    <span class="tcard__game">${escapeHTML(game.name || "")}</span>
+                    <h3 class="tcard__title">${escapeHTML(t.title)}</h3>
+                  </div>
+                  <div class="tcard__badges"><span class="badge badge--platform ${"badge--" + String(t.platform).toLowerCase()}">${t.platform}</span></div>
+                </div>
+                <div class="tcard__body">
+                  <div class="tcard__prize">${icon("trophy")} <span>${fmtPrize(t.prize_pool)}</span></div>
+                  <div class="tcard__meta"><span>${icon("users")} ${t.registered_count}/${t.max_players}</span></div>
+                  <div class="tcard__actions"><a href="tournament.html?id=${t.id}" class="btn btn--primary btn--sm">View</a></div>
+                </div>
+              </article>`;}).join("")}
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section__head">
+            <h2 class="section__title">Leaderboard Preview</h2>
+            <a href="leaderboard.html" class="section__link align-right">View full leaderboard →</a>
+          </div>
+          <div class="leaderboard-preview" id="lb-preview">
+            <div class="lb-card">
+              <div class="lb-card-header">
+                <span class="lb-card-title">Top 5 Players</span>
+                <span class="lb-card-link"><a href="leaderboard.html" style="color: var(--accent); text-decoration: underline;">View full leaderboard →</a></span>
+              </div>
+              <div class="lb-card-content" id="lb-card-content">
+                <div class="skeleton" style="height: 96px; margin-bottom: 8px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" id="announcements-section" style="display:none">
+          <div class="section__head">
+            <h2 class="section__title">Latest Announcements</h2>
+            <div id="announcement-admin-btn"></div>
+          </div>
+          <div class="card-grid" id="announcements-grid"></div>
+        </div>
+
+        <div class="section">
+          <div class="section__head"><h2 class="section__title">Popular Games</h2></div>
+          <div class="game-grid">
+            ${popularGames.map((g) => `
+              <a href="tournaments.html?game=${g.id}" class="game-tile">
+                <img src="${g.cover_image}" alt="" loading="lazy" />
+                <span>${escapeHTML(g.name)}</span>
+              </a>`).join("")}
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="cta-block">
+            <h2 class="cta-block__title">Ready to compete?</h2>
+            <p class="cta-block__text">Create an account and join your first tournament today.</p>
+            <a href="register.html" class="btn btn--primary">Join the Community</a>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Now DOM is ready — load stats
+    try {
+      const stats = await getPlatformStats();
+      console.log("Stats loaded:", stats);
+      const tEl = document.getElementById("stat-tournaments");
+      const pEl = document.getElementById("stat-players");
+      const prizeEl = document.getElementById("stat-prizepool");
+      const gEl = document.getElementById("stat-games");
+      const tCount = stats.totalTournaments || 0;
+      const pCount = stats.totalPlayers || 0;
+      const gCount = stats.totalGames || 0;
+      if (tEl) tEl.textContent = tCount > 0 ? tCount + "+" : String(tCount);
+      if (pEl) pEl.textContent = pCount > 0 ? pCount + "+" : String(pCount);
+      if (gEl) gEl.textContent = gCount > 0 ? gCount + "+" : String(gCount);
+      if (prizeEl) {
+        const prize = stats.totalPrizePool || 0;
+        if (prize > 1000) prizeEl.textContent = "$" + prize.toLocaleString() + "+";
+        else prizeEl.textContent = "$" + prize.toLocaleString();
+      }
+    } catch (e) {
+      console.error("Failed to load stats:", e);
+    }
+
+    // Render leaderboard preview (DOM is now ready)
+    function renderLeaderboardPreview() {
+      const previewEl = document.getElementById("lb-card-content");
+      if (!previewEl) return;
+      const preview = leaderboardData.slice(0, 5);
+      if (preview.length === 0) {
+        previewEl.innerHTML = `
+          <div class="lb-empty">
+            <p class="is-dim" style="margin: 0; text-align: center; padding: 16px 0;">
+              No ranked players yet. Play a tournament to claim the top spot!
+            </p>
+          </div>`;
+        return;
+      }
+      previewEl.innerHTML = preview.map((entry, i) => {
+        const rank = entry.rank || (i + 1);
+        const rankIcon = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`;
+        const name = entry.displayName || entry.username || "Player";
+        const points = entry.totalPoints || 0;
+        const avatarChar = (entry.avatar || name.charAt(0) || "?").toUpperCase();
+        const userId = entry.id || entry.userId || "";
+        const profileUrl = userId ? `profile.html?id=${userId}` : "leaderboard.html";
+        return `
+          <a href="${profileUrl}" class="lb-row" style="text-decoration: none; color: inherit;">
+            <span class="lb-rank">${rankIcon}</span>
+            <span class="lb-avatar" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:rgba(var(--accent-rgb),0.2);color:rgb(var(--accent-rgb));font-weight:700;font-size:12px;font-family:var(--font-display);">${avatarChar}</span>
+            <span class="lb-name" style="flex:1;">${escapeHTML(name)}</span>
+            <span class="lb-score" style="color:rgb(var(--text-muted-rgb));font-size:var(--fs-small);font-family:var(--font-display);font-weight:700;">${points} pts</span>
+          </a>`;
+      }).join("");
+    }
+    renderLeaderboardPreview();
+
+    if (isAdmin()) {
+      const btnHolder = document.querySelector("#announcement-admin-btn");
+      if (btnHolder) btnHolder.innerHTML = `<button class="btn btn--primary btn--sm" id="create-announcement-btn">${icon("plus")} New Announcement</button>`;
+    }
+
+    async function loadAnnouncements() {
+      try {
+        const list = await getAnnouncements();
+        const section = document.querySelector("#announcements-section");
+        const grid = document.querySelector("#announcements-grid");
+        if (!list || !list.length) { if (section) section.style.display = "none"; return; }
+        if (section) section.style.display = "";
+        if (grid) grid.innerHTML = list.map((a) => `
+          <div class="announcement-card">
+            <h3 style="margin:0 0 6px">${escapeHTML(a.title)}</h3>
+            <p class="is-dim" style="margin:0">${escapeHTML(a.content)}</p>
+          </div>`).join("");
+      } catch (e) {}
+    }
+    loadAnnouncements();
+
+    document.querySelector("#create-announcement-btn")?.addEventListener("click", () => {
+      document.querySelector("#announcementModal")?.classList.add("is-open");
+    });
+    document.querySelector("#announcementModalClose")?.addEventListener("click", () => {
+      document.querySelector("#announcementModal")?.classList.remove("is-open");
+    });
+    document.querySelector("#announcementModal")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "announcementModal") document.querySelector("#announcementModal")?.classList.remove("is-open");
+    });
+    document.querySelector("#announcementForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.querySelector("#announcementTitle")?.value.trim();
+      const content = document.querySelector("#announcementContent")?.value.trim();
+      if (!title || !content) return;
+      const btn = e.target.querySelector('button[type="submit"]');
+      try {
+        if (btn) { btn.disabled = true; btn.textContent = "Creating..."; }
+        await createAnnouncement(title, content);
+        document.querySelector("#announcementModal")?.classList.remove("is-open");
+        document.querySelector("#announcementForm")?.reset();
+        loadAnnouncements();
+      } catch (err) {
+        alert(err.message || "Failed to create announcement");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Create"; }
+      }
+    });
+
+  </script>
+  <style>
+    .hero-banner { padding: 80px 24px; min-height: 400px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background-size: cover; background-position: center; border-bottom: 1px solid rgb(var(--border-subtle-rgb)); position: relative; }
+    .hero-banner__inner { max-width: 800px; }
+    .hero-banner__title { font-size: 56px; margin: 0 0 16px; font-family: var(--font-display); font-weight: 700; color: #fff; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    .hero-banner__title span { color: rgb(var(--accent-rgb)); text-shadow: 0 0 24px rgb(var(--accent-rgb) / 0.6); }
+    .hero-banner__sub { font-size: 18px; color: rgb(255 255 255 / 0.85); max-width: 600px; margin: 0 auto 24px; }
+    .hero-banner__actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .stats-bar { display: flex; justify-content: space-around; align-items: center; padding: 24px; margin: -50px auto 40px auto; position: relative; z-index: 10; max-width: 1000px; width: calc(100% - 48px); background: rgba(26, 26, 38, 0.7); backdrop-filter: blur(12px); border: 1px solid var(--border-subtle); border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.5); flex-wrap: wrap; gap: 16px; }
+    .cta-block { text-align: center; padding: 48px 24px; background: rgb(var(--surface-2-rgb)); border: 1px solid var(--border-subtle); border-radius: 16px; }
+    .cta-block__title { font-family: var(--font-display); font-size: 28px; margin: 0 0 8px; }
+    .cta-block__text { color: rgb(var(--text-muted-rgb)); margin: 0 0 20px; }
+    .hero-banner__actions .btn--primary:hover { box-shadow: 0 0 24px rgba(139, 92, 246, 0.6); }
+    .hero-banner__actions .btn--ghost { border-width: 2px; }
+    .hero-banner__actions .btn--ghost:hover { color: #fff; border-color: #fff; }
+    .stats-bar__num { font-family: var(--font-display); font-size: 32px; font-weight: 700; color: rgb(var(--accent-rgb)); }
+    .stats-bar__label { font-size: 13px; color: rgb(var(--text-muted-rgb)); margin-top: 4px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    .home-content-wrapper { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    .align-right { margin-left: auto; }
+    .leaderboard-preview { background: rgb(var(--surface-1-rgb)); border: 1px solid rgb(var(--border-subtle-rgb)); border-radius: var(--radius-card); padding: var(--sp-4); }
+    .lb-card { background: var(--surface-1); border-radius: 16px; border: 1px solid var(--border-subtle); padding: 16px; }
+    .lb-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .lb-card-title { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--text-primary); }
+    .leaderboard-preview .lb-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid rgb(var(--border-subtle-rgb)); transition: background var(--t-micro) var(--ease-out); cursor: pointer; }
+    .leaderboard-preview .lb-row:last-child { border-bottom: none; }
+    .leaderboard-preview .lb-row:hover { background: rgb(var(--surface-2-rgb)); }
+    .leaderboard-preview .lb-rank { font-family: var(--font-display); font-weight: 700; color: rgb(var(--accent-rgb)); width: 28px; flex-shrink: 0; text-align: center; }
+    .leaderboard-preview .lb-avatar { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(var(--accent-rgb), 0.2); color: rgb(var(--accent-rgb)); font-weight: 700; font-size: 12px; font-family: var(--font-display); flex-shrink: 0; }
+    .leaderboard-preview .lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .leaderboard-preview .lb-score { color: rgb(var(--text-muted-rgb)); font-size: var(--fs-small); font-family: var(--font-display); font-weight: 700; flex-shrink: 0; }
+    .lb-empty { padding: 16px 0; text-align: center; }
+    .announcement-card { background: rgb(var(--surface-1-rgb)); border: 1px solid rgb(var(--border-subtle-rgb)); border-radius: var(--radius-card); padding: var(--sp-4); }
+    .game-tile { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-4); background: rgb(var(--surface-1-rgb)); border: 1px solid rgb(var(--border-subtle-rgb)); border-radius: var(--radius-card); transition: transform var(--t-micro) var(--ease-out), border-color var(--t-micro) var(--ease-out); }
+    .game-tile:hover { transform: translateY(-2px); border-color: rgb(var(--accent-rgb)); }
+    .game-tile img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; }
+    .game-tile span { font-size: var(--fs-small); font-weight: 600; }
+    @media (max-width: 768px) {
+      .hero-banner__title { font-size: 36px; }
+      .stats-bar { flex-direction: column; }
+    }
+  </style>
+  <div class="modal-overlay" id="announcementModal">
+    <div class="modal-content">
+      <div class="modal__head">
+        <h2 class="modal__title">Create Announcement</h2>
+        <button class="icon-btn" id="announcementModalClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <form id="announcementForm">
+        <div class="field">
+          <label class="field__label" for="announcementTitle">Title</label>
+          <input class="input" id="announcementTitle" required />
+        </div>
+        <div class="field">
+          <label class="field__label" for="announcementContent">Content</label>
+          <textarea class="textarea" id="announcementContent" required></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn--primary">Create</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-overlay" id="languageModal">
+    <div class="modal-content">
+      <div class="modal__head">
+        <h2 class="modal__title">Select Language</h2>
+        <button class="icon-btn" data-lang-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <ul class="lang-list">
+        <li><button class="lang-item is-active" data-lang="English"><span class="lang-flag">????</span><span class="lang-name">English</span><span class="lang-check">?</span></button></li>
+        <li><button class="lang-item" data-lang="Spanish"><span class="lang-flag">????</span><span class="lang-name">Spanish</span></button></li>
+        <li><button class="lang-item" data-lang="French"><span class="lang-flag">????</span><span class="lang-name">French</span></button></li>
+        <li><button class="lang-item" data-lang="German"><span class="lang-flag">????</span><span class="lang-name">German</span></button></li>
+        <li><button class="lang-item" data-lang="Hindi"><span class="lang-flag">????</span><span class="lang-name">Hindi</span></button></li>
+        <li><button class="lang-item" data-lang="Japanese"><span class="lang-flag">????</span><span class="lang-name">Japanese</span></button></li>
+      </ul>
+    </div>
+  </div></body>
+</html>
