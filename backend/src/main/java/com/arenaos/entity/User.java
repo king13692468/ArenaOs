@@ -4,12 +4,14 @@ import com.arenaos.enums.Role;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "users", uniqueConstraints = {
+@Table(name = "app_user", uniqueConstraints = {
         @UniqueConstraint(columnNames = "username"),
         @UniqueConstraint(columnNames = "email"),
         @UniqueConstraint(columnNames = "player_id")
@@ -52,10 +54,12 @@ public class User {
 
     @Column(length = 80)
     private String country;
-
+    
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "notification_prefs", columnDefinition = "JSON")
     private String notificationPrefs;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "privacy_prefs", columnDefinition = "JSON")
     private String privacyPrefs;
 

@@ -7,7 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "games")
+@Table(name = "game")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Game {
 

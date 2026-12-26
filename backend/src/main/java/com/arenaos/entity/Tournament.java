@@ -11,7 +11,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "tournaments")
+@Table(name = "tournament")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Tournament {
 

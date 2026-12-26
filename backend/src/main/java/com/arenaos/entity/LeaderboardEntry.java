@@ -9,7 +9,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "leaderboard_entries", uniqueConstraints = {
+@Table(name = "leaderboard_entry", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"user_id", "game_id"})
 })
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
