@@ -17,19 +17,19 @@ public interface TournamentRepository extends JpaRepository<Tournament, Long> {
     long sumPrizePool();
 
     @Query("""
-        SELECT t FROM Tournament t
-        WHERE (:search IS NULL OR LOWER(t.title) LIKE LOWER(CONCAT('%', :search, '%'))
-               OR LOWER(t.game.name) LIKE LOWER(CONCAT('%', :search, '%')))
-          AND (:gameId IS NULL OR t.game.id = :gameId)
-          AND (:status IS NULL OR t.status = :status)
-          AND (:platform IS NULL OR t.platform = :platform)
-          AND (:includeDrafts = true OR t.status <> com.arenaos.enums.TournamentStatus.DRAFT)
-        """)
-    List<Tournament> search(
-            @Param("search") String search,
-            @Param("gameId") Long gameId,
-            @Param("status") TournamentStatus status,
-            @Param("platform") com.arenaos.enums.Platform platform,
-            @Param("includeDrafts") boolean includeDrafts
-    );
+    SELECT t FROM Tournament t
+    WHERE (:search IS NULL OR LOWER(t.title) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+           OR LOWER(t.game.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
+      AND (:gameId IS NULL OR t.game.id = :gameId)
+      AND (:status IS NULL OR t.status = :status)
+      AND (:platform IS NULL OR t.platform = :platform)
+      AND (:includeDrafts = true OR t.status <> com.arenaos.enums.TournamentStatus.DRAFT)
+    """)
+List<Tournament> search(
+        @Param("search") String search,
+        @Param("gameId") Long gameId,
+        @Param("status") TournamentStatus status,
+        @Param("platform") com.arenaos.enums.Platform platform,
+        @Param("includeDrafts") boolean includeDrafts
+);
 }
